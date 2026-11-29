@@ -3,6 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Seguridad (GitHub Pages no permite cabeceras HTTP propias; estas son las equivalentes que admite HTML) -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+  // Fuerza HTTPS en recursos y evita que el sitio se incruste en marcos ajenos (clickjacking).
+  // La política upgrade-insecure-requests se omite en el equipo local para no romper el campus de desarrollo (http://127.0.0.1).
+  (function () {
+    var local = location.protocol === 'file:' || /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+    if (!local) {
+      var m = document.createElement('meta');
+      m.httpEquiv = 'Content-Security-Policy';
+      m.content = 'upgrade-insecure-requests';
+      document.head.appendChild(m);
+      if (location.protocol === 'http:') location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+    }
+    if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.style.display = 'none'; } }
+  })();
+</script>
 <title>Dr. John Fernando Granados Romero, PhD | Didáctica, IA Educativa y Pedagogías Emergentes</title>
 <meta name="description" content="Dr. John Fernando Granados Romero, PhD en Ciencias Pedagógicas (UG, UBE). Didáctica, IA educativa, pedagogías emergentes y calidad de la educación superior.">
 <meta name="robots" content="index, follow">
@@ -389,6 +406,26 @@ section { padding: clamp(64px, 9vw, 112px) 0; border-bottom: 1px solid var(--lin
 .contact .val a { color: var(--ink); font-weight: 500; font-size: .9375rem; }
 .contact .val a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 .contact .btn { margin-top: 24px; align-self: flex-start; }
+.contact-form { grid-column: 1 / -1; }
+.cf-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 22px; }
+.cf-grid .full { grid-column: 1 / -1; }
+.cf-field { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; }
+.cf-field input, .cf-field select, .cf-field textarea { font: inherit; font-weight: 400; font-size: 1rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; min-height: 48px; width: 100%; }
+.cf-field textarea { min-height: 140px; resize: vertical; }
+.cf-field input:focus, .cf-field select:focus, .cf-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.cf-field [aria-invalid="true"] { border-color: #B3412E; }
+.cf-err { color: #B3412E; font-weight: 500; font-size: .8125rem; min-height: 1em; }
+:root[data-theme="dark"] .cf-err { color: #F0A493; }
+.cf-check { display: flex; gap: 10px; align-items: flex-start; font-size: .875rem; font-weight: 400; color: var(--muted); }
+.cf-check input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--accent); }
+.cf-check a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.cf-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.cf-status { margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-sm); font-size: .9375rem; }
+.cf-status.ok { background: var(--sage); color: var(--sage-ink); }
+.cf-status.err { background: var(--blush); color: var(--blush-ink); }
+.cf-status.info { background: var(--blue); color: var(--blue-ink); }
+.contact .btn[disabled] { opacity: .6; cursor: progress; }
+@media (max-width: 720px) { .cf-grid { grid-template-columns: 1fr; } }
 
 /* ===== Pie ===== */
 footer { padding: 36px 0; font-size: .875rem; color: var(--muted); }
@@ -942,7 +979,7 @@ html[data-scale="-1"] { font-size: 93.75%; }
           <h3 id="quiz-title" style="margin-top:10px">Diagnóstico completado</h3>
           <p id="quiz-desc"></p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://wa.me/593981491787?text=Hola%20Dr.%20John%20Granados,%20realic%C3%A9%20el%20diagn%C3%B3stico%20docente%20en%20su%20web%20y%20me%20gustar%C3%ADa%20coordinar%20una%20capacitaci%C3%B3n." target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Coordinar taller o asesoría</a>
+            <a class="btn btn-primary" href="#contacto" data-wa="Hola Dr. John Granados, realicé el diagnóstico docente en su web y me gustaría coordinar una capacitación." rel="noopener noreferrer"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Coordinar taller o asesoría</a>
             <button class="btn btn-secondary" type="button" onclick="resetQuiz()">Repetir diagnóstico</button>
           </div>
         </div>
@@ -959,23 +996,65 @@ html[data-scale="-1"] { font-size: 93.75%; }
         <p>Tutorías de doctorado, proyectos de investigación, conferencias y capacitación docente en Didáctica e IA Educativa.</p>
       </div>
       <div class="contacts">
+        <article class="contact card contact-form" id="formulario">
+          <span class="contact-icon t-blue"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
+          <h3>Escríbame</h3>
+          <p class="desc">Su mensaje llega directamente a mi correo institucional. Respondo en un plazo de 2 a 3 días hábiles.</p>
+          <form id="cf" novalidate>
+            <!-- Honeypot: campo invisible para personas; los bots lo rellenan y el envío se descarta -->
+            <div class="cf-hp" aria-hidden="true"><label>No completar <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label></div>
+            <div class="cf-grid">
+              <label class="cf-field">Nombre completo
+                <input name="name" required maxlength="100" autocomplete="name">
+                <span class="cf-err" data-for="name"></span>
+              </label>
+              <label class="cf-field">Correo electrónico
+                <input name="email" type="email" required maxlength="120" autocomplete="email">
+                <span class="cf-err" data-for="email"></span>
+              </label>
+              <label class="cf-field"><span>Institución <span style="font-weight:400;color:var(--muted)">(opcional)</span></span>
+                <input name="institucion" maxlength="150" autocomplete="organization">
+              </label>
+              <label class="cf-field">Motivo
+                <select name="motivo" required>
+                  <option value="">Seleccione…</option>
+                  <option>Tutoría de posgrado o tesis</option>
+                  <option>Proyecto de investigación</option>
+                  <option>Conferencia o ponencia</option>
+                  <option>Capacitación docente</option>
+                  <option>Ágora Pedagógica</option>
+                  <option>Otro</option>
+                </select>
+                <span class="cf-err" data-for="motivo"></span>
+              </label>
+              <label class="cf-field full">Mensaje
+                <textarea name="message" required minlength="20" maxlength="3000"></textarea>
+                <span class="cf-err" data-for="message"></span>
+              </label>
+              <div class="full" id="cf-turnstile"></div>
+              <label class="cf-check full">
+                <input type="checkbox" name="consentimiento" required>
+                <span>He leído la <a href="/privacidad/">Política de Privacidad</a> y autorizo el uso de mis datos solo para responder a este mensaje.</span>
+              </label>
+              <span class="cf-err full" data-for="consentimiento"></span>
+            </div>
+            <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar mensaje</button>
+            <div id="cf-status" class="cf-status" role="status" aria-live="polite" hidden></div>
+          </form>
+        </article>
         <article class="contact card">
           <span class="contact-icon t-sage"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
           <h3>WhatsApp directo</h3>
-          <p class="desc">Atención inmediata para proyectos y conferencias.</p>
-          <div class="val num">+593 98 149 1787</div>
-          <a class="btn btn-primary btn-sm" href="https://wa.me/593981491787?text=Hola%20Dr.%20John%20Granados,%20deseo%20contactarme%20con%20usted." target="_blank" rel="noopener noreferrer">Enviar mensaje</a>
+          <p class="desc">Atención inmediata para proyectos y conferencias. El número se abre directamente en WhatsApp.</p>
+          <div class="val"></div>
+          <a class="btn btn-primary btn-sm" href="#contacto" data-wa="Hola Dr. John Granados, deseo contactarme con usted." rel="noopener noreferrer">Abrir WhatsApp</a>
         </article>
         <article class="contact card">
-          <span class="contact-icon t-blue"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
-          <h3>Correos oficiales</h3>
-          <p class="desc">Comunicaciones formales e institucionales.</p>
-          <div class="val">
-            <a href="mailto:john.granadosr@ug.edu.ec">john.granadosr@ug.edu.ec</a>
-            <a href="mailto:jfgranadosr@ube.edu.ec">jfgranadosr@ube.edu.ec</a>
-            <a href="mailto:jgranados23@gmail.com">jgranados23@gmail.com</a>
-          </div>
-          <a class="btn btn-primary btn-sm" href="mailto:john.granadosr@ug.edu.ec?cc=jfgranadosr@ube.edu.ec&amp;subject=Consulta%20Acad%C3%A9mica%20-%20Dr.%20John%20Granados">Redactar correo</a>
+          <span class="contact-icon t-blue"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
+          <h3>Correos institucionales</h3>
+          <p class="desc">Para comunicaciones oficiales de la Universidad de Guayaquil y la Universidad Bolivariana del Ecuador.</p>
+          <div class="val" id="mails" aria-live="polite"><span style="font-weight:400;color:var(--muted)">Ocultos para protegerlos del spam.</span></div>
+          <button class="btn btn-secondary btn-sm" type="button" id="show-mails"><i class="fa-solid fa-eye" aria-hidden="true"></i> Mostrar correos</button>
         </article>
         <article class="contact card">
           <span class="contact-icon t-blush"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></span>
@@ -1002,6 +1081,7 @@ html[data-scale="-1"] { font-size: 93.75%; }
     <nav class="foot-links" aria-label="Enlaces del pie">
       <a href="https://agorapedagogica.com/">Ágora Pedagógica</a>
       <a href="https://agorapedagogica.com/registro/">Lista de espera del campus</a>
+      <a href="/privacidad/">Política de privacidad</a>
       <a href="https://agorapedagogica.com/skills/">Repositorio de skills</a>
       <a href="https://scholar.google.com/citations?user=gYL4vJMAAAAJ&amp;hl=es" target="_blank" rel="noopener noreferrer">Google Scholar</a>
       <a href="https://www.linkedin.com/in/john-fernando-granados-romero-phd-00724763/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -1126,6 +1206,124 @@ html[data-scale="-1"] { font-size: 93.75%; }
     document.getElementById('quiz-q').hidden = false;
     document.querySelector('.option').focus();
   };
+})();
+</script>
+<script>
+/* ===== Contacto protegido: formulario, WhatsApp y correos ofuscados ===== */
+(function () {
+  // 1) CONFIGURACIÓN — complete estas dos claves cuando las tenga (ambas son públicas por diseño).
+  //    WEB3FORMS_KEY: se obtiene gratis en https://web3forms.com escribiendo el correo de destino.
+  //    TURNSTILE_SITEKEY: opcional, en Cloudflare > Turnstile > Add site (johngranadosromero.com).
+  var WEB3FORMS_KEY = '';
+  var TURNSTILE_SITEKEY = '';
+
+  // 2) Datos de contacto en fragmentos: no aparecen completos en el HTML que leen los bots.
+  var u = ['ug.edu.ec', 'ube.edu.ec', 'gmail.com'];
+  var n = ['john.granadosr', 'jfgranadosr', 'jgranados23'];
+  function mail(i) { return n[i] + String.fromCharCode(64) + u[i]; }
+  function phone() { return ['593', '98', '149', '1787'].join(''); }
+
+  // WhatsApp: el número se arma solo al hacer clic.
+  document.querySelectorAll('[data-wa]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      window.open('https://wa.me/' + phone() + '?text=' + encodeURIComponent(a.getAttribute('data-wa')), '_blank', 'noopener');
+    });
+  });
+
+  // Correos institucionales: se muestran a petición de la persona.
+  var sm = document.getElementById('show-mails');
+  if (sm) sm.addEventListener('click', function () {
+    var box = document.getElementById('mails');
+    box.innerHTML = '';
+    [0, 1].forEach(function (i) {
+      var a = document.createElement('a');
+      a.href = 'mailto:' + mail(i);
+      a.textContent = mail(i);
+      box.appendChild(a);
+    });
+    sm.style.display = 'none';
+  });
+
+  // 3) Formulario
+  var f = document.getElementById('cf');
+  if (!f) return;
+  var st = document.getElementById('cf-status');
+  var btn = f.querySelector('button[type="submit"]');
+  function say(msg, kind) { st.hidden = false; st.className = 'cf-status ' + kind; st.textContent = msg; }
+  function err(name, msg) {
+    var s = f.querySelector('[data-for="' + name + '"]');
+    var el = f.elements[name];
+    if (s) s.textContent = msg || '';
+    if (el) el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    return !msg;
+  }
+  function validate() {
+    var ok = true, v = function (k) { return (f.elements[k].value || '').trim(); };
+    ok = err('name', v('name').length < 3 ? 'Escriba su nombre completo.' : '') && ok;
+    ok = err('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')) ? '' : 'Escriba un correo válido.') && ok;
+    ok = err('motivo', v('motivo') ? '' : 'Seleccione un motivo.') && ok;
+    ok = err('message', v('message').length < 20 ? 'El mensaje debe tener al menos 20 caracteres.' : '') && ok;
+    ok = err('consentimiento', f.elements.consentimiento.checked ? '' : 'Debe aceptar la Política de Privacidad para enviar.') && ok;
+    return ok;
+  }
+  ['name', 'email', 'motivo', 'message'].forEach(function (k) {
+    f.elements[k].addEventListener('blur', function () { if (f.elements[k].getAttribute('aria-invalid') === 'true') validate(); });
+  });
+
+  // Cloudflare Turnstile (solo si hay clave configurada)
+  if (TURNSTILE_SITEKEY) {
+    window.onTurnstileLoad = function () { turnstile.render('#cf-turnstile', { sitekey: TURNSTILE_SITEKEY, language: 'es' }); };
+    var ts = document.createElement('script');
+    ts.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit';
+    ts.async = true; ts.defer = true;
+    document.head.appendChild(ts);
+  }
+
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (f.elements.botcheck.checked) return; // bot: se descarta en silencio
+    if (!validate()) { say('Revise los campos marcados.', 'err'); var bad = f.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
+    var d = {
+      name: f.elements.name.value.trim(),
+      email: f.elements.email.value.trim(),
+      institucion: f.elements.institucion.value.trim(),
+      motivo: f.elements.motivo.value,
+      message: f.elements.message.value.trim()
+    };
+
+    // Sin clave de Web3Forms todavía: abre el correo del visitante con el mensaje ya redactado.
+    if (!WEB3FORMS_KEY) {
+      var body = d.message + '\n\n— ' + d.name + (d.institucion ? ' (' + d.institucion + ')' : '') + '\n' + d.email;
+      location.href = 'mailto:' + mail(0) + '?subject=' + encodeURIComponent('[' + d.motivo + '] Consulta desde johngranadosromero.com') + '&body=' + encodeURIComponent(body);
+      say('Se abrió su programa de correo con el mensaje listo para enviar.', 'info');
+      return;
+    }
+
+    var payload = {
+      access_key: WEB3FORMS_KEY,
+      subject: '[' + d.motivo + '] Consulta desde johngranadosromero.com',
+      from_name: 'johngranadosromero.com',
+      replyto: d.email,
+      botcheck: false
+    };
+    Object.keys(d).forEach(function (k) { payload[k] = d[k]; });
+    var tok = f.querySelector('[name="cf-turnstile-response"]');
+    if (TURNSTILE_SITEKEY) {
+      if (!tok || !tok.value) { say('Complete la verificación de seguridad antes de enviar.', 'err'); return; }
+      payload['cf-turnstile-response'] = tok.value;
+    }
+    btn.disabled = true;
+    say('Enviando…', 'info');
+    fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.success) { f.reset(); say('Gracias. Su mensaje fue enviado; le responderé a ' + d.email + '.', 'ok'); }
+        else throw new Error(j && j.message);
+      })
+      .catch(function () { say('No se pudo enviar en este momento. Intente de nuevo o escríbame por WhatsApp.', 'err'); })
+      .then(function () { btn.disabled = false; if (window.turnstile && TURNSTILE_SITEKEY) turnstile.reset(); });
+  });
 })();
 </script>
 </body>
